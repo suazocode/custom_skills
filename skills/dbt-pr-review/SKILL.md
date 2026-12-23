@@ -1,6 +1,6 @@
 ---
 name: dbt-pr-review
-description: Review a dbt pull request or branch for grain changes, join fan-out, incremental bugs, contract breaks, weak tests and deployment risk, and return evidence-backed findings with a verdict. Use whenever the user asks to review, check, sanity-check or approve a dbt PR, branch or diff, or asks "is this safe to merge?" about changes to dbt models, snapshots, seeds, macros, tests or YAML, even if they don't say "dbt" but the diff contains dbt files.
+description: Review a dbt pull request or branch for grain changes, join fan-out, incremental bugs, contract breaks, lineage and downstream impact, naming conventions, data and unit test coverage, and deployment risk, and return evidence-backed findings with a verdict. Use whenever the user asks to review, check, sanity-check or approve a dbt PR, branch or diff, or asks "is this safe to merge?" about changes to dbt models, snapshots, seeds, macros, tests or YAML, even if they don't say "dbt" but the diff contains dbt files.
 ---
 
 # dbt PR review
@@ -41,15 +41,12 @@ dirty, don't switch branches; read files with `git show <sha>:<path>`.
 
 Note the head SHA. The review applies to that commit only.
 
-### 2. Understand intent and blast radius
+### 2. Understand the intent
 
 Write one or two sentences for yourself: what is this PR meant to change, and
 what should stay the same? Then find what is affected:
 
 - List changed models, macros, seeds, snapshots, tests and YAML.
-- Find consumers: `dbt ls --select <model>+` if the project parses, otherwise
-  search for `ref('<model>')`. Include exposures, and other repos if the model
-  is public or used through dbt Mesh.
 - For a changed macro, find every caller. A small macro edit can be the largest
   change in the PR.
 - For a "straight copy" or new version of a model, diff it against the original.
@@ -80,7 +77,25 @@ apply the sections that match the diff:
 | Contracts, versions, renames, deletions | 5. Contracts and removals |
 | Seeds, jobs, macros run by hand, backfills | 6. Deployment |
 
-### 4. Get evidence
+### 4. Trace lineage and downstream impact
+
+Follow section 1 of
+[references/lineage-and-coverage.md](references/lineage-and-coverage.md). Find
+each changed model's parents and everything downstream, including exposures, and
+other repos if the model is public or used through dbt Mesh. Then open the direct
+consumers and sort them into breaks, changes silently, unaffected or unknown. A
+list of model names isn't an impact analysis; the effect on each one is.
+
+### 5. Check conventions and test coverage
+
+Follow sections 2 to 4 of the same file for layering, naming and tests. The rules
+are in [references/project-conventions.md](references/project-conventions.md),
+which the user edits per pipeline. A `.claude/dbt-conventions.md` in the repo
+under review replaces it.
+
+Judge what the PR adds or changes, not the whole project.
+
+### 6. Get evidence
 
 Use the strongest evidence available:
 
@@ -99,14 +114,14 @@ Two traps produce false confidence:
   because the source moved. Compare builds from the same source state, or
   explain the gap before blaming or clearing the logic.
 
-### 5. Try to disprove each finding
+### 7. Try to disprove each finding
 
 Before reporting, look for the reason it might be fine: an upstream filter, an
 existing test, a dedupe two CTEs earlier. Separate **active** problems (wrong
 rows today) from **latent** ones (wrong once the data changes). Latent issues
 usually need a test, not a block.
 
-### 6. Re-check, then give the verdict
+### 8. Re-check, then give the verdict
 
 Fetch the head SHA and the newest comments again. If the SHA moved, review the
 new commits first. An approval of an older revision doesn't carry over.
@@ -119,7 +134,11 @@ new commits first. An approval of an older revision doesn't carry over.
   rollout step.
 - **Question**: needs the author or data owner to decide. Say what the answer
   changes.
-- **Nit**: style and naming. Keep to a few, and skip anything a linter catches.
+- **Nit**: style and minor naming. Keep to a few, and skip anything a linter
+  catches.
+
+Convention findings use the level set in the conventions file, and never block a
+merge on their own.
 
 Don't pad the review. If the PR is sound, say so briefly.
 
@@ -133,6 +152,20 @@ Reviewed at `<short sha>`. <One or two sentences: what it does and why this verd
 | Model | Before | After | Proven by |
 |---|---|---|---|
 
+### Downstream impact
+<n> downstream models, <n> exposures. <How the list was found.>
+| Consumer | Effect | Why |
+|---|---|---|
+| `<model or exposure>` | Breaks / Changes silently / Unknown | <column, grain or filter it relies on> |
+
+### Test coverage
+| Model | Grain | Keys | Values | Unit tests on changed logic | Gap |
+|---|---|---|---|---|---|
+
+### Conventions
+<Rules used: repo file, adopted, inferred from repo, or sample.>
+<Naming and layering problems with rule IDs, grouped. Or "No issues".>
+
 ### Findings
 **[Blocker] <the problem in one line>** (`path/model.sql:42`)
 What happens: <concrete effect on the data>
@@ -145,6 +178,11 @@ Fix: <smallest change that solves it>
 ### Not checked
 <What you couldn't verify, and the query or command that would.>
 ```
+
+Lead with what matters: if there is a blocker, the opening lines must name it.
+Raise each problem once. An impact or coverage gap that needs action goes under
+Findings, and the table only points to it. For a small PR, replace a table that
+has nothing to show with one line.
 
 Order findings by severity. Use "Can't tell yet" when the verdict depends on a
 check you couldn't run, and name that check.
