@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: int_orders__item_totals
+    description: One row per order that has items, with its item totals.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_orders__payment_totals
+    description: One row per order that has payments, with its payment totals.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]

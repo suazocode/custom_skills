@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: One row per order.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_total_amount
+        description: Value of the goods on the order. Excludes shipping.
+
+  - name: fct_order_balances
+    description: One row per order, with the value of its items and what has been paid.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: fct_daily_sales
+    description: One row per day that has completed orders.
+    columns:
+      - name: order_date
+        data_tests: [unique, not_null]
+      - name: sales_amount
+        description: Value of goods sold. Excludes shipping.
+
+  - name: dim_customers
+    description: One row per customer, including customers who have never ordered.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]

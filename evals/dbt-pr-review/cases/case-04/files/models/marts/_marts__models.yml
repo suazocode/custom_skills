@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: One row per order.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_total_amount
+        description: Value of the goods on the order. Excludes shipping.
+
+  - name: fct_order_balances
+    description: One row per order, with the value of its items and what has been paid.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: fct_daily_sales
+    description: One row per day that has completed orders.
+    columns:
+      - name: order_date
+        data_tests: [unique, not_null]
+      - name: sales_amount
+        description: Value of goods sold. Excludes shipping.
+
+  - name: dim_customers
+    description: One row per customer, including customers who have never ordered.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: fct_orders_incremental_picks_up_last_three_days
+    model: fct_orders
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: ref('stg_shop__orders')
+        rows:
+          - {order_id: 1, customer_id: 1, order_status: completed, loaded_at: 2026-01-06 23:00:00}
+          - {order_id: 2, customer_id: 1, order_status: completed, loaded_at: 2026-01-07 23:00:00}
+          - {order_id: 3, customer_id: 1, order_status: completed, loaded_at: 2026-01-11 23:00:00}
+      - input: ref('int_orders__item_totals')
+        rows:
+          - {order_id: 2, items_amount: 10.00}
+      - input: this
+        rows:
+          - {order_id: 1, loaded_at: 2026-01-10 23:00:00}
+    expect:
+      rows:
+        - {order_id: 2, order_total_amount: 10.00}
+        - {order_id: 3, order_total_amount: 0.00}

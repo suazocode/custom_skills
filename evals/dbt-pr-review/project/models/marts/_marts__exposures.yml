@@ -1,0 +1,11 @@
+version: 2
+
+exposures:
+  - name: weekly_sales_dashboard
+    type: dashboard
+    maturity: high
+    owner:
+      name: Finance team
+      email: finance@example.com
+    depends_on:
+      - ref('fct_daily_sales')

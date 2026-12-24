@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: shop
+    schema: "{{ target.schema }}_raw"
+    description: Shop system tables, loaded nightly.
+    tables:
+      - name: raw_customers
+        description: One row per customer, current state.
+      - name: raw_orders
+        description: >
+          One row per order, current state. The loader sets loaded_at each time an
+          order or any of its items changes. Tills that are offline upload later, so
+          an order can arrive up to 7 days after ordered_at. Orders are never deleted.
+      - name: raw_order_items
+        description: >
+          One row per order line. Loaded in the same batch as the order. The same
+          product can be on an order more than once, at different prices.
+      - name: raw_payments
+        description: One row per payment. An order can be paid in several parts.
