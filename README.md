@@ -7,10 +7,29 @@ the same way each time.
 | Skill | What it does |
 |---|---|
 | [dbt-pr-review](skills/dbt-pr-review/SKILL.md) | Reviews a dbt pull request and returns a verdict backed by evidence |
+| [dbt-unit-tests](skills/dbt-unit-tests/SKILL.md) | Builds dbt unit tests from a ticket's acceptance criteria |
 | [data-leader-first-90-days](skills/data-leader-first-90-days/SKILL.md) | Plans the first 90 days in a head of data role, with a costed 12-month roadmap |
 
 Also here: a [`REVIEW.md` for dbt repos](templates/REVIEW.md), and
 [ten test pull requests](evals/dbt-pr-review/README.md) for checking a dbt reviewer.
+
+## Install
+
+**Claude Code, on Windows.** From the root of this repo, in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
+Copy-Item -Recurse -Force .\skills\* "$env:USERPROFILE\.claude\skills\"
+```
+
+**Claude Code, on macOS or Linux:**
+
+```bash
+mkdir -p ~/.claude/skills
+cp -R skills/* ~/.claude/skills/
+```
+
+Start a new session afterwards. Run the copy again whenever a skill changes.
 
 ## dbt-pr-review
 
@@ -33,24 +52,6 @@ against evidence.
 | Deployment | Missing full refreshes, backfills, changed seeds, timeouts |
 
 It is read-only, and doesn't post to the pull request unless you ask.
-
-### Install
-
-**Claude Code, on Windows.** From the root of this repo, in PowerShell:
-
-```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
-Copy-Item -Recurse -Force .\skills\dbt-pr-review "$env:USERPROFILE\.claude\skills\"
-```
-
-**Claude Code, on macOS or Linux:**
-
-```bash
-mkdir -p ~/.claude/skills
-cp -R skills/dbt-pr-review ~/.claude/skills/
-```
-
-Start a new session afterwards. Run the copy again whenever the skill changes.
 
 ### Use
 
@@ -105,6 +106,39 @@ Claude Code's own `/code-review` command follows a `REVIEW.md` at the root of a 
 [templates/REVIEW.md](templates/REVIEW.md) is one for dbt repos. Copy it in, edit it, and
 merge it to the default branch, which is where the command reads it from.
 
+## dbt-unit-tests
+
+Give it a ticket link. It reads the acceptance criteria, works out which ones a
+unit test can prove, writes the tests with mock data, runs them, and reports
+coverage for each criterion.
+
+Expected values come from the ticket, never from the model's own output. If the
+model disagrees with the ticket, the test is left failing and reported.
+
+### Use
+
+```text
+build unit tests for https://yourcompany.atlassian.net/browse/SHOP-123
+/dbt-unit-tests SHOP-123
+```
+
+It needs:
+
+- **dbt 1.8 or later**, and a dev schema where the parent models exist
+- **A way to read the ticket**: a connected tool such as Jira, Linear, GitHub or
+  monday.com, or a signed-in command-line tool. Otherwise, paste the criteria
+
+### What it does with each criterion
+
+| Criterion | Action |
+|---|---|
+| A rule about how rows are transformed | Writes a unit test, including boundaries and nulls |
+| A rule about real data, such as "never null" | Suggests a data test |
+| Something dbt can't check, such as load time | Lists it as not covered |
+| Unclear wording that changes the expected result | Asks you |
+
+It only adds tests. It doesn't change model SQL or update the ticket.
+
 ## data-leader-first-90-days
 
 For someone starting, or interviewing for, a head of data role. It works from the
@@ -125,8 +159,6 @@ interviews it writes a one-page plan that is open about its assumptions.
 The roadmap totals come from a small Python script with nothing extra to install. It also
 shows any month where the team has more work than time.
 
-To install, use the commands above with `data-leader-first-90-days` as the folder name.
-
 ## Repo layout
 
 ```text
@@ -138,6 +170,11 @@ skills/
       lineage-and-coverage.md   how to check impact, naming and tests
       project-conventions.md    the rules to edit for each pipeline
       validation-queries.md     read-only SQL templates
+  dbt-unit-tests/
+    SKILL.md                    the workflow, from ticket to tested YAML
+    references/
+      reading-tickets.md        how to open tickets and settle vague wording
+      patterns-and-traps.md     test templates and dbt behaviours to know
   data-leader-first-90-days/
     SKILL.md                    the workflow and plan format
     references/
