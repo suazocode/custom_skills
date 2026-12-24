@@ -8,6 +8,12 @@ the same way each time.
 |---|---|
 | [dbt-pr-review](skills/dbt-pr-review/SKILL.md) | Reviews a dbt pull request and returns a verdict backed by evidence |
 | [dbt-unit-tests](skills/dbt-unit-tests/SKILL.md) | Builds dbt unit tests from a ticket's acceptance criteria |
+| [metric-reconciliation](skills/metric-reconciliation/SKILL.md) | Finds why two reports show different numbers, and explains the gap to the penny |
+| [data-leader-first-90-days](skills/data-leader-first-90-days/SKILL.md) | Plans the first 90 days in a head of data role, with a costed 12-month roadmap |
+
+Also here: a [`REVIEW.md` for dbt repos](templates/REVIEW.md), and
+test sets for [dbt-pr-review](evals/dbt-pr-review/README.md) and
+[metric-reconciliation](evals/metric-reconciliation/README.md).
 
 ## Install
 
@@ -90,6 +96,18 @@ already follows.
 To give one pipeline its own rules, copy the file into that dbt repo as
 `.claude/dbt-conventions.md` and edit it there. It takes priority for that repo.
 
+### Test it
+
+[evals/dbt-pr-review](evals/dbt-pr-review/README.md) has ten small pull requests, five
+with a planted bug and five clean. Run them before and after changing the skill, to see
+whether it catches more or just complains more. They use DuckDB, so no warehouse is needed.
+
+### REVIEW.md for the built-in reviewer
+
+Claude Code's own `/code-review` command follows a `REVIEW.md` at the root of a repo.
+[templates/REVIEW.md](templates/REVIEW.md) is one for dbt repos. Copy it in, edit it, and
+merge it to the default branch, which is where the command reads it from.
+
 ## dbt-unit-tests
 
 Give it a ticket link. It reads the acceptance criteria, works out which ones a
@@ -123,6 +141,51 @@ It needs:
 
 It only adds tests. It doesn't change model SQL or update the ticket.
 
+## metric-reconciliation
+
+For when two dashboards, reports or spreadsheets disagree. It gets both numbers itself,
+follows them back through dbt to where they split, then compares them row by row. The answer
+is a bridge from one number to the other, where the causes add up to the whole gap.
+
+Each cause is marked as a bug, a different definition, timing or a manual change. It leaves
+the choice of definition to whoever owns the metric.
+
+```text
+why does the sales dashboard say 412k when finance says 398k?
+prove the new revenue model matches the old one before we switch
+/metric-reconciliation
+```
+
+It works best with a dbt project and a warehouse connection. With only two CSV exports, it
+uses a small Python script to compare them. It never changes data or models.
+
+[evals/metric-reconciliation](evals/metric-reconciliation/README.md) has five disagreements
+with known answers.
+
+The idea came from the skill of the same name in
+[data-analytics-skills](https://github.com/nimrodfisher/data-analytics-skills) by Nimrod
+Fisher. This version is written from scratch around dbt.
+
+## data-leader-first-90-days
+
+For someone starting, or interviewing for, a head of data role. It works from the
+decisions the business can't make well today, and marks what is known, told or assumed.
+
+It covers who to meet and what to ask, a maturity assessment, quick wins, team model and
+hiring order, and a costed roadmap. Ask for the full plan or one part:
+
+```text
+I start as head of data in January, help me plan my first 90 days
+I have a head of data interview on Tuesday, here's the advert
+score our data maturity from these notes
+```
+
+It won't make up salaries, savings or company facts. It leaves a named gap instead. For
+interviews it writes a one-page plan that is open about its assumptions.
+
+The roadmap totals come from a small Python script with nothing extra to install. It also
+shows any month where the team has more work than time.
+
 ## Repo layout
 
 ```text
@@ -139,6 +202,27 @@ skills/
     references/
       reading-tickets.md        how to open tickets and settle vague wording
       patterns-and-traps.md     test templates and dbt behaviours to know
+  metric-reconciliation/
+    SKILL.md                    the workflow and report format
+    references/
+      causes.md                 what each pattern in the rows points to
+      queries.md                lineage commands and SQL templates
+    scripts/
+      compare_extracts.py       row by row comparison of two CSV files
+  data-leader-first-90-days/
+    SKILL.md                    the workflow and plan format
+    references/
+      assessment.md             interviews, evidence and maturity scoring
+      team-model.md             team structure, hiring order and sizing
+      roadmap-and-costs.md      choosing, costing and tracking the work
+      interview-mode.md         how the plan changes for a job interview
+    scripts/
+      roadmap_cost.py           roadmap costs, payback and team capacity
+evals/
+  dbt-pr-review/                test pull requests, answer key and scorecard
+  metric-reconciliation/        test questions, answer key and scorecard
+templates/
+  REVIEW.md                     review rules to copy into a dbt repo
 ```
 
 ## Add a skill

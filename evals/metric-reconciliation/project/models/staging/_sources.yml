@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: shop
+    schema: "{{ target.schema }}_raw"
+    tables:
+      - name: raw_customers
+        description: One row per customer, current details.
+      - name: raw_orders
+        description: One row per order, current status. region_at_order is the customer's region when they ordered.
+      - name: raw_refunds
+        description: One row per refund.
+      - name: raw_campaign_touches
+        description: One row per order and campaign. Orders can have several or none.
+      - name: raw_board_pack_sales
+        description: Completed June orders, copied for the board pack.

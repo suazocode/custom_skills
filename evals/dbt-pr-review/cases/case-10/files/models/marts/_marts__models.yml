@@ -1,0 +1,76 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: One row per order.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_total_amount
+        description: Value of the goods on the order. Excludes shipping.
+
+  - name: fct_order_balances
+    description: One row per order, with the value of its items and what has been paid.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: fct_daily_sales
+    description: One row per day that has completed orders.
+    columns:
+      - name: order_date
+        data_tests: [unique, not_null]
+      - name: sales_amount
+        description: Value of goods sold. Excludes shipping.
+
+  - name: dim_customers
+    description: One row per customer, including customers who have never ordered.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: fct_order_items
+    description: One row per order line, for orders of any status.
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: line_amount
+        description: Quantity times unit price. Excludes shipping.
+        data_tests: [not_null]
+
+unit_tests:
+  - name: fct_order_items_calculates_line_amount
+    model: fct_order_items
+    given:
+      - input: ref('stg_shop__order_items')
+        rows:
+          - {order_item_id: 1, order_id: 1, quantity: 3, unit_price_amount: 2.50}
+          - {order_item_id: 2, order_id: 1, quantity: 0, unit_price_amount: 4.00}
+      - input: ref('stg_shop__orders')
+        rows:
+          - {order_id: 1, customer_id: 7}
+    expect:
+      rows:
+        - {order_item_id: 1, customer_id: 7, line_amount: 7.50}
+        - {order_item_id: 2, customer_id: 7, line_amount: 0.00}

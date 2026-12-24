@@ -1,0 +1,7 @@
+garden_shop:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: garden_shop.duckdb
+      threads: 1

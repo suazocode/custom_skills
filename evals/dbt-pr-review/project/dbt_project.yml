@@ -1,0 +1,21 @@
+name: shop
+version: "1.0.0"
+config-version: 2
+profile: shop
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  shop:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+# The seeds stand in for tables that a loader would write.
+seeds:
+  shop:
+    +schema: raw

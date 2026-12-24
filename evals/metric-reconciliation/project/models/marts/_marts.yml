@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: rpt_trading_sales
+    description: Completed sales by month, for the trading team's dashboard.
+  - name: rpt_finance_sales
+    description: Net sales by UK calendar month, for the management accounts. Refunds count in the month they are paid.
+  - name: rpt_campaign_sales
+    description: All completed sales by month and channel, for the marketing dashboard. Should agree with rpt_trading_sales.
+  - name: rpt_region_sales_v1
+    description: Completed sales by month and region.
+  - name: rpt_region_sales_v2
+    description: Completed sales by month and region. Will replace v1.
+  - name: rpt_board_pack_sales
+    description: The June sales figure used in the board pack.

@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: int_orders__item_totals
+    description: One row per order that has items, with its item totals.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_orders__payment_totals
+    description: One row per order that has payments, with its payment totals.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: latest_payment_method
+        description: Method of the most recent payment. Ties go to the highest payment_id.
+
+unit_tests:
+  - name: latest_payment_method_breaks_ties_on_payment_id
+    model: int_orders__payment_totals
+    given:
+      - input: ref('stg_shop__payments')
+        rows:
+          - {payment_id: 1, order_id: 1, payment_method: card, payment_amount: 5.00, paid_at: 2026-01-02 10:00:00}
+          - {payment_id: 2, order_id: 1, payment_method: gift_card, payment_amount: 3.00, paid_at: 2026-01-01 10:00:00}
+          - {payment_id: 3, order_id: 2, payment_method: card, payment_amount: 4.00, paid_at: 2026-01-01 10:00:00}
+          - {payment_id: 4, order_id: 2, payment_method: gift_card, payment_amount: 6.00, paid_at: 2026-01-01 10:00:00}
+    expect:
+      rows:
+        - {order_id: 1, payment_count: 2, paid_amount: 8.00, latest_payment_method: card}
+        - {order_id: 2, payment_count: 2, paid_amount: 10.00, latest_payment_method: gift_card}
