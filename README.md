@@ -8,6 +8,7 @@ the same way each time.
 |---|---|
 | [dbt-pr-review](skills/dbt-pr-review/SKILL.md) | Reviews a dbt pull request and returns a verdict backed by evidence |
 | [dbt-unit-tests](skills/dbt-unit-tests/SKILL.md) | Builds dbt unit tests from a ticket's acceptance criteria |
+| [dbt-repo-setup](skills/dbt-repo-setup/SKILL.md) | Sets up a dbt repo so Claude Code can't casually read credentials or build production |
 | [metric-reconciliation](skills/metric-reconciliation/SKILL.md) | Finds why two reports show different numbers, and explains the gap to the penny |
 | [data-leader-first-90-days](skills/data-leader-first-90-days/SKILL.md) | Plans the first 90 days in a head of data role, with a costed 12-month roadmap |
 
@@ -141,6 +142,33 @@ It needs:
 
 It only adds tests. It doesn't change model SQL or update the ticket.
 
+## dbt-repo-setup
+
+Run it once in a dbt repo. It looks at the project, asks a few questions, shows a plan,
+and writes nothing until you approve it.
+
+```text
+set this dbt repo up for Claude Code
+stop Claude reading profiles.yml or running against prod
+/dbt-repo-setup
+```
+
+It writes:
+
+- **Permission rules**: `dbt parse` and `dbt ls` run freely, builds and full refreshes ask
+  first, and production targets and credential files are blocked
+- **A short `CLAUDE.md`**: the commands, targets and traps Claude can't work out alone
+- **`.claude/dbt-conventions.md`**: this repo's naming and layering rules, which
+  `dbt-pr-review` then uses
+
+The rules work in Bash and PowerShell, and come from a small Python script that merges into
+existing settings. They reduce accidents, but aren't a security boundary: a dev login with
+no write access to production is the real protection.
+
+[check_rules.py](evals/dbt-repo-setup/check_rules.py) tests which commands the rules allow.
+The idea came from [claude-ready](https://github.com/shifulegend/claude-ready), a general
+repo setup skill. This version is written from scratch for dbt.
+
 ## metric-reconciliation
 
 For when two dashboards, reports or spreadsheets disagree. It gets both numbers itself,
@@ -202,6 +230,13 @@ skills/
     references/
       reading-tickets.md        how to open tickets and settle vague wording
       patterns-and-traps.md     test templates and dbt behaviours to know
+  dbt-repo-setup/
+    SKILL.md                    the workflow and plan format
+    references/
+      permission-rules.md       what each rule does, and what it can't stop
+      claude-md.md              what to put in a dbt repo's CLAUDE.md
+    scripts/
+      dbt_permissions.py        merges the rules into settings.json
   metric-reconciliation/
     SKILL.md                    the workflow and report format
     references/
@@ -220,6 +255,7 @@ skills/
       roadmap_cost.py           roadmap costs, payback and team capacity
 evals/
   dbt-pr-review/                test pull requests, answer key and scorecard
+  dbt-repo-setup/               check of what the permission rules decide
   metric-reconciliation/        test questions, answer key and scorecard
 templates/
   REVIEW.md                     review rules to copy into a dbt repo
